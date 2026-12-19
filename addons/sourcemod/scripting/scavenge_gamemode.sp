@@ -99,7 +99,7 @@ public Plugin myinfo =
 	name		= "Scavenge GameMode",
 	author		= "lechuga",
 	description = "Manages cvar related to the game mode and allows changing it",
-	version		= "1.2.1",
+	version		= "1.2.2",
 	url			= "https://github.com/AoC-Gamers/scavogl_rework"
 };
 
@@ -227,9 +227,6 @@ public void OnPluginEnd()
 	z_versus_jockey_limit.RestoreDefault();
 	z_versus_charger_limit.RestoreDefault();
 	z_versus_spitter_limit.RestoreDefault();
-
-	if (g_cvarCFGName.BoolValue && l4d_ready_cfg_name != null)
-		l4d_ready_cfg_name.RestoreDefault();
 }
 
 /*****************************************************************
