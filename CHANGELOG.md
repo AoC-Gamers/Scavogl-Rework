@@ -4,6 +4,8 @@
 
 ### Cambiado
 
+- El modo deja de iniciar y reiniciar los controles de cliente. Refined los mantiene activos con `anticheat/l4d2_cvar_tracking.smx`.
+
 - El modo usa Player Skills y Player Stats desde la configuración compartida de Refined. Se retiraron las cargas y variables de estadísticas anteriores.
 
 ## [2.4.2] - 2026-11-20

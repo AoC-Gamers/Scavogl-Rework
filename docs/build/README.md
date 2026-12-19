@@ -43,7 +43,8 @@ compilación queda en `.build/smx/`.
 
 En la copia revisada de L4D2-Competitive-Rework (`85139a24`) se encontraron
 los 94 plugins externos referenciados por las configuraciones de carga.
-`cvar_tracking.cfg` está en esa base. `confogl_rates.cfg` y
+Refined gestiona los controles de cliente desde `addons/sourcemod/data/cvar_tracking.txt`.
+`confogl_rates.cfg` y
 `confogl_personalize.cfg` se deben verificar en el perfil del servidor.
 La base aporta `fix_pill_pass.smx`, su gamedata y la extensión SourceScramble.
 
