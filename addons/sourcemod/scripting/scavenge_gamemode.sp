@@ -6,7 +6,6 @@
 #include <builtinvotes>
 #include <left4dhooks>
 #undef REQUIRE_PLUGIN
-#include <confogl>
 #include <readyup>
 #define REQUIRE_PLUGIN
 
@@ -20,9 +19,7 @@ ConVar
 	g_cvarDebug,
 	g_cvarEnable,
 	g_cvarPrintCvar,
-	g_cvarCFGName,
 
-	l4d_ready_cfg_name,
 	survivor_limit,
 
 	z_versus_hunter_limit,
@@ -35,8 +32,8 @@ ConVar
 Handle
 	g_hVote;
 
-bool
-	g_bReadyupAvailable = false;
+bool g_bReadyupAvailable;
+bool g_bHunters;
 
 enum Mode
 {
@@ -99,7 +96,7 @@ public Plugin myinfo =
 	name		= "Scavenge GameMode",
 	author		= "lechuga",
 	description = "Manages cvar related to the game mode and allows changing it",
-	version		= "1.2.2",
+	version		= "1.2.3",
 	url			= "https://github.com/AoC-Gamers/scavogl_rework"
 };
 
@@ -114,13 +111,15 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	return APLRes_Success;
 }
 
+public void OnAllPluginsLoaded()
+{
+	g_bReadyupAvailable = LibraryExists("readyup");
+}
+
 public void OnLibraryAdded(const char[] sName)
 {
 	if (StrEqual(sName, "readyup"))
-	{
 		g_bReadyupAvailable = true;
-		l4d_ready_cfg_name = FindConVar("l4d_ready_cfg_name");
-	}
 }
 
 public void OnLibraryRemoved(const char[] sName)
@@ -136,7 +135,6 @@ public void OnPluginStart()
 	g_cvarDebug			   = CreateConVar("sm_scavenge_gamemode_debug", "0", "Enable debug", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 	g_cvarEnable		   = CreateConVar("sm_scavenge_gamemode_enable", "1", "Enable Scavenge Rounds", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 	g_cvarPrintCvar		   = CreateConVar("sm_scavenge_gamemode_printcvar", "0", "Print cvar changes", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-	g_cvarCFGName		   = CreateConVar("sm_scavenge_gamemode_forcename", "1", "Force the convar l4d_ready_cfg_name according to the game mode.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 
 	z_versus_hunter_limit  = FindConVar("z_versus_hunter_limit");
 	z_versus_boomer_limit  = FindConVar("z_versus_boomer_limit");
@@ -145,8 +143,6 @@ public void OnPluginStart()
 	z_versus_charger_limit = FindConVar("z_versus_charger_limit");
 	z_versus_spitter_limit = FindConVar("z_versus_spitter_limit");
 	survivor_limit		   = FindConVar("survivor_limit");
-	l4d_ready_cfg_name	   = FindConVar("l4d_ready_cfg_name");
-	g_bReadyupAvailable	   = LibraryExists("readyup");
 
 	z_versus_hunter_limit.AddChangeHook(OnVersusLimitChange);
 	z_versus_boomer_limit.AddChangeHook(OnVersusLimitChange);
@@ -277,14 +273,8 @@ void PrintDebug(const char[] sMessage, any...)
  */
 void ModeMenu(int iClient)
 {
-	GameMode
-		gmCurrent,
-		gmTarget;
-	
-	CurrentGameMode(gmCurrent);
-	GetTergetMode(gmCurrent, gmTarget);
-
-	if (gmCurrent.mode == mode_none)
+	int teamSize = survivor_limit.IntValue;
+	if (teamSize < 1 || teamSize > 4)
 	{
 		CReplyToCommand(iClient, "%t %t", "Tag", "ModeNoSupported");
 		return;
@@ -292,7 +282,11 @@ void ModeMenu(int iClient)
 
 	Menu hMenu = new Menu(MenuHandler, MENU_ACTIONS_ALL);
 	hMenu.SetTitle("%t", "MenuTitle");
-	hMenu.AddItem(gmTarget.name, gmTarget.name);
+	Mode mode = view_as<Mode>(teamSize);
+	if (g_bHunters)
+		hMenu.AddItem(sScavName[mode], sScavName[mode]);
+	else
+		hMenu.AddItem(sHunterName[mode], sHunterName[mode]);
 
 	hMenu.Display(iClient, 20);
 }
@@ -455,34 +449,6 @@ void GetGamemode(GameMode gm, const char[] sGamemode)
 }
 
 /**
- * Changes the configuration name based on the given game mode.
- *
- * @param gm The game mode structure containing information about the current game mode.
- *
- * This function retrieves the current configuration name, modifies it based on whether the game mode
- * involves a hunter or not, and then sets the new configuration name. It also prints the new configuration
- * name for debugging purposes.
- */
-void ChangeCFGName(GameMode gm)
-{
-	if (l4d_ready_cfg_name == null)
-		return;
-
-	char
-		sConfigName[32];
-	
-	l4d_ready_cfg_name.GetString(sConfigName, sizeof(sConfigName));
-
-	if (gm.ishunter)
-		ReplaceString(sConfigName, sizeof(sConfigName), sScavName[gm.mode], sHunterName[gm.mode], false);
-	else
-		ReplaceString(sConfigName, sizeof(sConfigName), sHunterName[gm.mode], sScavName[gm.mode], false);
-
-	PrintDebug("New CFG Name: %s", sConfigName);
-	l4d_ready_cfg_name.SetString(sConfigName);
-}
-
-/**
  * Changes the game mode and sets the appropriate limits for each mode.
  *
  * @param mode        The game mode to switch to.
@@ -502,22 +468,17 @@ void ChangeCFGName(GameMode gm)
  */
 void ChangeGameMode(Mode mode, bool bIshunter, bool bAnnounce = true)
 {
-	GameMode gm;
-	gm.mode		= mode;
-	gm.ishunter = bIshunter;
-
-	if (g_cvarCFGName.BoolValue)
-		ChangeCFGName(gm);
+	g_bHunters = bIshunter;
 
 	if (bAnnounce)
-		CPrintToChatAll("%t %t", "Tag", "ChangeMode", gm.ishunter ? sHunterName[gm.mode] : sScavName[gm.mode]);
+		CPrintToChatAll("%t %t", "Tag", "ChangeMode", bIshunter ? sHunterName[mode] : sScavName[mode]);
 
-	switch (gm.mode)
+	switch (mode)
 	{
 		case mode_1v1:
 		{
 			PrintDebug("Setting limits for mode_1v1");
-			if (gm.ishunter)
+			if (bIshunter)
 			{
 				z_versus_jockey_limit.SetInt(0);
 				PrintDebug("Set z_versus_jockey_limit to 0");
@@ -537,7 +498,7 @@ void ChangeGameMode(Mode mode, bool bIshunter, bool bAnnounce = true)
 		case mode_2v2:
 		{
 			PrintDebug("Setting limits for mode_2v2");
-			if (gm.ishunter)
+			if (bIshunter)
 			{
 				z_versus_hunter_limit.SetInt(2);
 				z_versus_jockey_limit.SetInt(0);
@@ -560,7 +521,7 @@ void ChangeGameMode(Mode mode, bool bIshunter, bool bAnnounce = true)
 		case mode_3v3:
 		{
 			PrintDebug("Setting limits for mode_3v3");
-			if (gm.ishunter)
+			if (bIshunter)
 			{
 				z_versus_hunter_limit.SetInt(3);
 				z_versus_smoker_limit.SetInt(0);
@@ -584,7 +545,7 @@ void ChangeGameMode(Mode mode, bool bIshunter, bool bAnnounce = true)
 		case mode_4v4:
 		{
 			PrintDebug("Setting limits for mode_4v4");
-			if (gm.ishunter)
+			if (bIshunter)
 			{
 				z_versus_hunter_limit.SetInt(4);
 				z_versus_boomer_limit.SetInt(0);
@@ -606,72 +567,4 @@ void ChangeGameMode(Mode mode, bool bIshunter, bool bAnnounce = true)
 			}
 		}
 	}
-}
-
-
-/**
- * Sets the current game mode based on the configuration name.
- *
- * @param gm        The GameMode object to be updated.
- *
- * The function retrieves the configuration name and checks if it contains
- * specific substrings to determine the game mode and whether it is a hunter mode.
- * It updates the GameMode object with the appropriate values.
- */
-void CurrentGameMode(GameMode gm)
-{
-	if (l4d_ready_cfg_name == null)
-	{
-		gm.ishunter = false;
-		gm.mode		= mode_none;
-		strcopy(gm.name, sizeof(gm.name), sScavName[mode_none]);
-		return;
-	}
-
-	char
-		sConfigName[32];
-
-	int iMode = survivor_limit.IntValue;
-	if (iMode < view_as<int>(mode_none) || iMode >= view_as<int>(mode_size))
-	{
-		gm.ishunter = false;
-		gm.mode		= mode_none;
-		strcopy(gm.name, sizeof(gm.name), sScavName[mode_none]);
-		return;
-	}
-
-	gm.mode = view_as<Mode>(iMode);
-
-	l4d_ready_cfg_name.GetString(sConfigName, sizeof(sConfigName));
-
-	if (StrContains(sConfigName, sScavName[gm.mode], false) != -1)
-	{
-		gm.ishunter = false;
-		strcopy(gm.name, sizeof(gm.name), sScavName[gm.mode]);
-	}
-	else if (StrContains(sConfigName, sHunterName[gm.mode], false) != -1)
-	{
-		gm.ishunter = true;
-		strcopy(gm.name, sizeof(gm.name), sHunterName[gm.mode]);
-	}
-	else
-	{
-		gm.ishunter = false;
-		gm.mode		= mode_none;
-		strcopy(gm.name, sizeof(gm.name), sScavName[mode_none]);
-	}
-}
-
-/**
- * Copies the current game mode to the target game mode and toggles the hunter status.
- *
- * @param gmCurrent The current game mode.
- * @param gmTarget The target game mode to be modified.
- */
-void GetTergetMode(GameMode gmCurrent, GameMode gmTarget)
-{
-	gmTarget.mode = gmCurrent.mode;
-	gmTarget.ishunter = !gmCurrent.ishunter;
-
-	strcopy(gmTarget.name, sizeof(gmTarget.name), gmTarget.ishunter ? sHunterName[gmTarget.mode] : sScavName[gmTarget.mode]);
 }

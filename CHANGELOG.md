@@ -10,9 +10,9 @@
 
 - ReadyUp usa los valores del servidor para `l4d_ready_delay`, `l4d_ready_enable_sound` y `l4d_ready_chuckle`. El perfil mantiene `l4d_ready_survivor_freeze 0`.
 
-- Scavenge GameMode 1.2.2 deja de modificar el nombre de ReadyUp al descargarse.
+- Scavenge GameMode 1.2.3 mantiene el título de ScavOgl durante las votaciones de `!scavmode`. La variante seleccionada se guarda en memoria. Se eliminó `sm_scavenge_gamemode_forcename`.
 
-- Confogl gestiona `l4d_ready_enabled 1` y el nombre del perfil (`l4d_ready_cfg_name`) durante la partida. El archivo compartido `confogl_off.cfg` vacía el nombre después de `confogl_resetcvars` en las cuatro variantes.
+- Confogl gestiona `l4d_ready_enabled 1` y el nombre del perfil (`l4d_ready_cfg_name`) durante la partida. El restablecimiento de la partida recupera el nombre original del servidor en las cuatro variantes.
 
 - El modo deja de iniciar y reiniciar los controles de cliente. Refined los mantiene activos con `anticheat/l4d2_cvar_tracking.smx`.
 

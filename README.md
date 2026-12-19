@@ -13,9 +13,8 @@ Scavogl Rework es una configuración competitiva para Left 4 Dead 2, diseñada p
 ### Scavogl 2v2 y 1v1
 - Incrementa el tiempo de bonificación por puntuación en Scavenge de 20 a 25 segundos.
 
-### ScavHunter (4v4, 3v3, 2v2, 1v1)
-- Mantienen las mismas características que la configuración base, pero se limitan a solo Hunters.
-- Solo permite el uso de Hunters como Infectados Especiales.
+### ScavHunters (4v4, 3v3, 2v2, 1v1)
+Durante ReadyUp, usa `!scavmode` para votar por jugar solo con Hunters o volver a los límites de ScavOgl. El panel conserva el título de ScavOgl y el chat anuncia la variante elegida.
 
 ## Instalación
 1. Instala [Refined](https://github.com/AoC-Gamers/L4D2-Competitive-Refined) como base. Para los avisos de jugadas y las estadísticas de ronda, conserva las entradas de Player Skills y Player Stats en `sharedplugins.cfg` y `protectedplugins.cfg`. El modo comparte ambos plugins con los demás perfiles.
@@ -34,11 +33,11 @@ Para habilitar *Scavogl Rework* en las votaciones del servidor, edita el archivo
 ```plaintext
 "MatchModes"
 {
-    "ScavOgl Rework Configs"
+    "ScavOgl Configs"
     {
         "scavogl"
         {
-            "name" "ScavOgl Rework"
+            "name" "ScavOgl 2.4.2"
         }
         "scav3v3"
         {
