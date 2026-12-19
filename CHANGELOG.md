@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Cambiado
+
+- El modo usa Player Skills y Player Stats desde la configuración compartida de Refined. Se retiraron las cargas y variables de estadísticas anteriores.
+
 ## [2.4.2] - 2026-11-20
 
 ### Corregido

@@ -18,7 +18,7 @@ Scavogl Rework es una configuración competitiva para Left 4 Dead 2, diseñada p
 - Solo permite el uso de Hunters como Infectados Especiales.
 
 ## Instalación
-1. Scavogl Rework requiere el proyecto base [L4D2-Competitive-Rework](https://github.com/SirPlease/L4D2-Competitive-Rework). Descárgalo e instálalo primero.
+1. Instala [Refined](https://github.com/AoC-Gamers/L4D2-Competitive-Refined) como base. Para los avisos de jugadas y las estadísticas de ronda, conserva las entradas de Player Skills y Player Stats en `sharedplugins.cfg` y `protectedplugins.cfg`. El modo comparte ambos plugins con los demás perfiles.
 2. Con GNU Make y Python 3.10 o posterior, genera el ZIP local con `make deps-smx`, `make build-smx` y `make release`.
 3. Copia las rutas `cfg/` y `addons/sourcemod/` declaradas dentro del ZIP a `left4dead2/` en el servidor.
 4. Verifica los proveedores indicados en [NOTICES.md](NOTICES.md) y registra el modo como se muestra abajo.
